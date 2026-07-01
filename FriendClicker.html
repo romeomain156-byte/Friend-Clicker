@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Friend Tap — Clicker Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg:#0d0f14;
+      --bg-soft:#141824;
+      --panel:rgba(255,255,255,0.06);
+      --panel-strong:rgba(255,255,255,0.1);
+      --text:#f4f7fb;
+      --muted:#9ea6b8;
+      --line:rgba(255,255,255,0.08);
+      --accent:#8ef6d1;
+      --accent-2:#ffc857;
+      --accent-3:#7aa2ff;
+      --danger:#ff7f96;
+      --shadow:0 20px 60px rgba(0,0,0,0.35);
+      --radius:24px;
+      --radius-sm:16px;
+      --max:1220px;
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:"Space Grotesk", sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(142,246,209,0.12), transparent 30%),
+        radial-gradient(circle at 85% 15%, rgba(122,162,255,0.18), transparent 28%),
+        radial-gradient(circle at 50% 80%, rgba(255,200,87,0.08), transparent 28%),
+        linear-gradient(180deg, #0b0d12 0%, #111521 100%);
+      color:var(--text);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size:28px 28px;
+      mask-image:linear-gradient(to bottom, rgba(0,0,0,0.65), transparent 90%);
+      opacity:.5;
+    }
+
+    a{color:inherit;text-decoration:none}
+    button{font:inherit}
+    .container{
+      width:min(calc(100% - 2rem), var(--max));
+      margin-inline:auto;
+    }
+
+    .reveal{
+      opacity:0;
+      transform:translateY(18px);
+      transition:opacity .7s ease, transform .7s ease;
+    }
+    .reveal.in-view{
+      opacity:1;
+      transform:translateY(0);
+    }
+
+    .stagger-1{animation:rise .75s .05s both}
+    .stagger-2{animation:rise .75s .15s both}
+    .stagger-3{animation:rise .75s .25s both}
+    .stagger-4{animation:rise .75s .35s both}
+    .stagger-5{animation:rise .75s .45s both}
+
+    @keyframes rise{
+      from{opacity:0;transform:translateY(24px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+
+    @keyframes pulseRing{
+      0%{transform:translate(-50%,-50%) scale(.9); opacity:.55}
+      100%{transform:translate(-50%,-50%) scale(1.35); opacity:0}
+    }
+
+    @keyframes floaty{
+      0%,100%{transform:translateY(0)}
+      50%{transform:translateY(-8px)}
+    }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:20;
+      backdrop-filter:blur(14px);
+      background:linear-gradient(180deg, rgba(7,9,13,0.76), rgba(7,9,13,0.35));
+      border-bottom:1px solid rgba(255,255,255,0.06);
+    }
+
+    .nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:1rem;
+      padding:.9rem 0;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:.8rem;
+      font-weight:700;
+      letter-spacing:.02em;
+    }
+
+    .brand-mark{
+      width:42px;height:42px;border-radius:14px;
+      background:
+        linear-gradient(135deg, rgba(142,246,209,.25), rgba(122,162,255,.25)),
+        rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      display:grid;place-items:center;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.08), var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .brand-mark::before{
+      content:"";
+      position:absolute;inset:7px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,.12);
+    }
+    .brand-mark svg{width:18px;height:18px;fill:var(--accent)}
+    .brand span{
+      font-family:"Syne", sans-serif;
+      font-size:1.05rem;
+    }
+
+    .nav-actions{
+      display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;
+    }
+
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:.45rem;
+      padding:.75rem 1rem;
+      border-radius:999px;
+      border:1px solid var(--line);
+      color:var(--muted);
+      background:rgba(255,255,255,.04);
+      font-size:.92rem;
+    }
+
+    .btn{
+      border:1px solid rgba(255,255,255,.12);
+      background:linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04));
+      color:var(--text);
+      padding:.95rem 1.2rem;
+      border-radius:999px;
+      cursor:pointer;
+      transition:transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+      box-shadow:0 10px 30px rgba(0,0,0,.18);
+    }
+    .btn:hover{
+      transform:translateY(-2px) scale(1.01);
+      border-color:rgba(142,246,209,.35);
+      box-shadow:0 16px 36px rgba(0,0,0,.28), 0 0 0 6px rgba(142,246,209,.06);
+    }
+    .btn:active{transform:translateY(0) scale(.98)}
+    .btn.primary{
+      background:linear-gradient(135deg, var(--accent), #b7ffe9);
+      color:#05120d;
+      border-color:transparent;
+      font-weight:700;
+    }
+
+    .hero{
+      padding:clamp(2rem, 5vw, 5rem) 0 2rem;
+    }
+
+    .hero-grid{
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:1.4rem;
+      align-items:stretch;
+    }
+
+    .hero-copy,
+    .hero-stage,
+    .panel,
+    .shop,
+    .log{
+      border:1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(18px);
+    }
+
+    .hero-copy{
+      padding:clamp(1.4rem, 3vw, 2.4rem);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      min-height:420px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .hero-copy::after{
+      content:"";
+      position:absolute;
+      right:-60px; bottom:-60px;
+      width:220px; height:220px;
+      border-radius:50%;
+      background:radial-gradient(circle, rgba(142,246,209,.22), transparent 68%);
+      filter:blur(8px);
+    }
+
+    .eyebrow{
+      display:inline-flex;
+      align-items:center;
+      gap:.6rem;
+      color:var(--accent);
+      text-transform:uppercase;
+      letter-spacing:.14em;
+      font-size:.78rem;
+      font-weight:700;
+    }
+
+    .eyebrow::before{
+      content:"";
+      width:34px;height:1px;background:currentColor;
+      opacity:.7;
+    }
+
+    h1,h2,h3{
+      font-family:"Syne", sans-serif;
+      line-height:.95;
+      margin:0;
+      letter-spacing:-.03em;
+    }
+
+    h1{
+      font-size:clamp(3rem, 8vw, 6.6rem);
+      max-width:9ch;
+      margin-top:.8rem;
+    }
+
+    .lead{
+      max-width:54ch;
+      color:#c9d0dd;
+      font-size:clamp(1rem, 1.6vw, 1.12rem);
+      line-height:1.6;
+      margin:1.1rem 0 1.6rem;
+    }
+
+    .hero-meta{
+      display:flex;
+      gap:.8rem;
+      flex-wrap:wrap;
+    }
+
+    .mini-stat{
+      padding:.9rem 1rem;
+      border-radius:18px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      min-width:120px;
+    }
+
+    .mini-stat strong{
+      display:block;
+      font-size:1.15rem;
+      color:#fff;
+      margin-bottom:.2rem;
+    }
+
+    .mini-stat span{
+      color:var(--muted);
+      font-size:.88rem;
+    }
+
+    .hero-stage{
+      padding:1rem;
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      gap:1rem;
+      min-height:420px;
+    }
+
+    .stage-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:1rem;
+      padding:.4rem .3rem;
+    }
+
+    .resource{
+      display:grid;
+      gap:.3rem;
+    }
+
+    .resource-label{
+      color:var(--muted);
+      font-size:.85rem;
+      text-transform:uppercase;
+      letter-spacing:.14em;
+    }
+
+    .resource-value{
+      font-family:"Syne", sans-serif;
+      font-size:clamp(2rem, 5vw, 3.5rem);
+      line-height:1;
+    }
+
+    .per-second{
+      color:var(--accent-2);
+      font-weight:700;
+      font-size:.95rem;
+    }
+
+    .arena{
+      position:relative;
+      display:grid;
+      place-items:center;
+      min-height:260px;
+      border-radius:calc(var(--radius) - 8px);
+      background:
+        radial-gradient(circle at 50% 45%, rgba(122,162,255,.14), transparent 34%),
+        linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.06);
+      isolation:isolate;
+    }
+
+    .arena::before,
+    .arena::after{
+      content:"";
+      position:absolute;
+      border-radius:50%;
+      pointer-events:none;
+    }
+
+    .arena::before{
+      width:320px;height:320px;
+      background:radial-gradient(circle, rgba(142,246,209,.10), transparent 65%);
+      animation:floaty 6s ease-in-out infinite;
+    }
+
+    .arena::after{
+      width:180px;height:180px;
+      background:radial-gradient(circle, rgba(255,200,87,.10), transparent 65%);
+      top:10%; right:8%;
+      animation:floaty 8s ease-in-out infinite reverse;
+    }
+
+    .click-core-wrap{
+      position:relative;
+      width:min(74vw, 260px);
+      aspect-ratio:1;
+      display:grid;
+      place-items:center;
+    }
+
+    .ring{
+      position:absolute;
+      inset:0;
+      border-radius:50%;
+      border:1px solid rgba(255,255,255,.08);
+      background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+    }
+
+    .ring.r2{inset:14px}
+    .ring.r3{inset:28px}
+
+    .click-core{
+      position:relative;
+      z-index:2;
+      width:72%;
+      aspect-ratio:1;
+      border-radius:50%;
+      border:none;
+      cursor:pointer;
+      display:grid;
+      place-items:center;
+      background:
+        radial-gradient(circle at 30% 30%, #669283 0%, var(--accent) 35%, #4eb899 100%);
+      color:#062018;
+      box-shadow:
+        0 18px 40px rgba(0,0,0,.28),
+        0 0 0 14px rgba(142,246,209,.08),
+        inset 0 2px 8px rgba(255,255,255,.5);
+      transition:transform .08s ease, box-shadow .18s ease, filter .18s ease;
+      user-select:none;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    .click-core:hover{
+      filter:saturate(1.08) brightness(1.02);
+      box-shadow:
+        0 22px 46px rgba(0,0,0,.34),
+        0 0 0 18px rgba(142,246,209,.09),
+        inset 0 2px 10px rgba(255,255,255,.55);
+    }
+
+    .click-core:active{
+      transform:scale(.96);
+    }
+
+    .click-core strong{
+      font-family:"Syne", sans-serif;
+      font-size:clamp(1.2rem, 3vw, 1.7rem);
+      letter-spacing:-.03em;
+    }
+
+    .click-core span{
+      display:block;
+      font-size:.8rem;
+      text-transform:uppercase;
+      letter-spacing:.18em;
+      opacity:.75;
+      margin-top:.2rem;
+    }
+
+    .pulse{
+      position:absolute;
+      top:50%;left:50%;
+      width:70%;
+      aspect-ratio:1;
+      border-radius:50%;
+      border:1px solid rgba(142,246,209,.4);
+      animation:pulseRing 1.8s ease-out infinite;
+      pointer-events:none;
+    }
+
+    .pulse.p2{animation-delay:.6s}
+    .pulse.p3{animation-delay:1.2s}
+
+    .float-text{
+      position:absolute;
+      font-weight:700;
+      color:var(--accent);
+      text-shadow:0 8px 24px rgba(0,0,0,.3);
+      pointer-events:none;
+      animation:popUp .85s ease-out forwards;
+      z-index:5;
+    }
+
+    @keyframes popUp{
+      0%{opacity:0;transform:translate(-50%, 0) scale(.8)}
+      12%{opacity:1}
+      100%{opacity:0;transform:translate(-50%, -68px) scale(1.1)}
+    }
+
+    .stage-bottom{
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:.8rem;
+    }
+
+    .metric{
+      padding:1rem;
+      border-radius:18px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+    }
+
+    .metric .label{
+      display:block;
+      color:var(--muted);
+      font-size:.83rem;
+      margin-bottom:.3rem;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+    }
+
+    .metric .value{
+      font-size:1.15rem;
+      font-weight:700;
+    }
+
+    .sections{
+      padding:1rem 0 4rem;
+    }
+
+    .game-grid{
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:1.4rem;
+      align-items:start;
+    }
+
+    .panel{
+      padding:1.2rem;
+    }
+
+    .panel-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:end;
+      gap:1rem;
+      padding-bottom:1rem;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      margin-bottom:1rem;
+    }
+
+    .panel-head p{
+      margin:.35rem 0 0;
+      color:var(--muted);
+      max-width:52ch;
+      line-height:1.5;
+    }
+
+    .shop-list{
+      display:grid;
+      gap:.75rem;
+    }
+
+    .shop-item{
+      display:grid;
+      grid-template-columns:auto 1fr auto;
+      gap:.9rem;
+      align-items:center;
+      padding:1rem;
+      border-radius:20px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      transition:transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .shop-item:hover{
+      transform:translateY(-2px);
+      border-color:rgba(255,255,255,.16);
+      background:rgba(255,255,255,.06);
+    }
+
+    .icon-badge{
+      width:54px;height:54px;border-radius:18px;
+      display:grid;place-items:center;
+      background:linear-gradient(135deg, rgba(142,246,209,.16), rgba(122,162,255,.16));
+      border:1px solid rgba(255,255,255,.08);
+      font-size:1.35rem;
+    }
+
+    .shop-item h3{
+      font-size:1.15rem;
+      margin-bottom:.25rem;
+    }
+
+    .shop-item p{
+      margin:0;
+      color:var(--muted);
+      font-size:.92rem;
+      line-height:1.45;
+    }
+
+    .shop-meta{
+      display:flex;
+      flex-direction:column;
+      align-items:end;
+      gap:.6rem;
+      min-width:120px;
+    }
+
+    .price{
+      color:var(--accent-2);
+      font-weight:700;
+      font-size:.98rem;
+    }
+
+    .owned{
+      color:var(--muted);
+      font-size:.84rem;
+    }
+
+    .buy-btn{
+      padding:.75rem 1rem;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--text);
+      background:rgba(255,255,255,.04);
+      cursor:pointer;
+      transition:all .18s ease;
+      min-width:96px;
+    }
+
+    .buy-btn:hover:not(:disabled){
+      transform:scale(1.03);
+      border-color:rgba(142,246,209,.35);
+      background:rgba(142,246,209,.08);
+    }
+
+    .buy-btn:active:not(:disabled){
+      transform:scale(.97);
+    }
+
+    .buy-btn:disabled{
+      opacity:.45;
+      cursor:not-allowed;
+    }
+
+    .side-stack{
+      display:grid;
+      gap:1.4rem;
+    }
+    
+
+    .log-list{
+      list-style:none;
+      margin:0;
+      padding:0;
+      display:grid;
+      gap:.7rem;
+      max-height:360px;
+      overflow:auto;
+    }
+
+    .log-list li{
+      padding:.9rem 1rem;
+      border-radius:16px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.07);
+      color:#d9dfeb;
+      line-height:1.45;
+    }
+
+    .tips{
+      display:grid;
+      gap:.85rem;
+    }
+
+    .tip{
+      padding:1rem;
+      border-left:2px solid var(--accent);
+      background:rgba(255,255,255,.035);
+      border-radius:0 16px 16px 0;
+      color:#d4dae5;
+    }
+
+    .achievement-groups{
+      display:grid;
+      gap:.85rem;
+    }
+
+    .achievement-group{
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:18px;
+      background:rgba(255,255,255,.03);
+      overflow:hidden;
+    }
+
+    .achievement-group[open]{
+      background:rgba(255,255,255,.045);
+    }
+
+    .achievement-group summary{
+      list-style:none;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:.8rem;
+      padding:.95rem 1.1rem;
+      -webkit-tap-highlight-color:transparent;
+      user-select:none;
+    }
+
+    .achievement-group summary::-webkit-details-marker{
+      display:none;
+    }
+
+    .achievement-group summary:hover{
+      background:rgba(255,255,255,.03);
+    }
+
+    .achievement-group-title{
+      display:flex;
+      align-items:center;
+      gap:.7rem;
+      font-family:"Syne", sans-serif;
+      font-weight:700;
+      font-size:1rem;
+    }
+
+    .achievement-group-icon{
+      width:34px;height:34px;border-radius:11px;
+      display:grid;place-items:center;
+      background:linear-gradient(135deg, rgba(142,246,209,.16), rgba(122,162,255,.16));
+      border:1px solid rgba(255,255,255,.08);
+      font-size:1rem;
+    }
+
+    .achievement-group-count{
+      color:var(--muted);
+      font-size:.82rem;
+      font-weight:400;
+    }
+
+    .achievement-group-chevron{
+      color:var(--muted);
+      transition:transform .22s ease;
+      flex-shrink:0;
+    }
+
+    .achievement-group[open] .achievement-group-chevron{
+      transform:rotate(180deg);
+    }
+
+    .achievements{
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+      gap:.7rem;
+      padding:0 1.1rem 1.1rem;
+    }
+
+    .achievement{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      text-align:center;
+      gap:.4rem;
+      padding:1rem .8rem;
+      border-radius:18px;
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.08);
+      opacity:.5;
+      filter:grayscale(.6);
+      transition:opacity .25s ease, filter .25s ease, transform .18s ease, border-color .25s ease;
+    }
+
+    .achievement:hover{
+      transform:translateY(-2px);
+    }
+
+    .achievement.unlocked{
+      opacity:1;
+      filter:none;
+      border-color:rgba(142,246,209,.35);
+      background:linear-gradient(180deg, rgba(142,246,209,.1), rgba(255,255,255,.03));
+      box-shadow:0 0 0 1px rgba(142,246,209,.12), 0 12px 26px rgba(0,0,0,.25);
+    }
+
+    .achievement-icon{
+      width:46px;height:46px;border-radius:14px;
+      display:grid;place-items:center;
+      font-size:1.3rem;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+    }
+
+    .achievement.unlocked .achievement-icon{
+      background:linear-gradient(135deg, rgba(142,246,209,.28), rgba(122,162,255,.22));
+    }
+
+    .achievement-name{
+      font-family:"Syne", sans-serif;
+      font-size:.92rem;
+      font-weight:700;
+    }
+
+    .achievement-desc{
+      font-size:.76rem;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    footer{
+      padding:1rem 0 3rem;
+      color:var(--muted);
+    }
+
+    .footer-box{
+      display:flex;
+      justify-content:space-between;
+      gap:1rem;
+      flex-wrap:wrap;
+      padding-top:1rem;
+      border-top:1px solid rgba(255,255,255,.08);
+    }
+
+    @media (max-width: 980px){
+      .hero-grid,
+      .game-grid{
+        grid-template-columns:1fr;
+      }
+
+      .hero-copy,
+      .hero-stage{
+        min-height:auto;
+      }
+    }
+
+    @media (max-width: 640px){
+      .stage-bottom{
+        grid-template-columns:1fr;
+      }
+      .panel-head{
+        align-items:start;
+        flex-direction:column;
+      }
+      .shop-item{
+        grid-template-columns:1fr;
+        align-items:start;
+      }
+      .shop-meta{
+        align-items:start;
+        min-width:0;
+      }
+      .nav{
+        align-items:flex-start;
+        flex-direction:column;
+      }
+      h1{
+        max-width:12ch;
+      }
+    }
+  </style>
+  
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand" aria-label="Friend Tap home">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2 4 6v6c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V6l-8-4Zm0 4.2 3.8 1.9v3.4c0 3.4-1.8 6.4-3.8 7.3-2-.9-3.8-3.9-3.8-7.3V8.1L12 6.2Zm0 2.3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/>
+          </svg>
+        </div>
+        <span>Friend Tap</span>
+      </a>
+
+      <div class="nav-actions">
+        <div class="chip">Idle gains every second</div>
+        <button class="btn" id="resetBtn" type="button">Reset Run</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <article class="hero-copy">
+          <div>
+            <div class="eyebrow stagger-1">Browser Clicker Game</div>
+            <h1 class="stagger-2">Make More Friends.</h1>
+            <p class="lead stagger-3">
+              Click the core to make friends, buy automated generators, and scale your output from a humble pulse to a ridiculous stream of passive power.
+            </p>
+          </div>
+
+          <div class="hero-meta">
+            <div class="mini-stat stagger-3">
+              <strong id="heroClickPower">1</strong>
+              <span>Friends per click</span>
+            </div>
+            <div class="mini-stat stagger-4">
+              <strong id="heroPerSecond">0</strong>
+              <span>Friends per second</span>
+            </div>
+            <div class="mini-stat stagger-5">
+              <strong id="heroOwned">0</strong>
+              <span>Total upgrades</span>
+            </div>
+          </div>
+        </article>
+
+        <section class="hero-stage stagger-4" aria-labelledby="gameTitle">
+          <div class="stage-top">
+            <div class="resource">
+              <span class="resource-label" id="gameTitle">Friends</span>
+              <strong class="resource-value" id="energyCount">0</strong>
+            </div>
+            <div class="per-second" id="epsText">+0 / sec</div>
+          </div>
+
+          <div class="arena" id="arena">
+            <div class="click-core-wrap">
+              <div class="ring r1"></div>
+              <div class="ring r2"></div>
+              <div class="ring r3"></div>
+              <div class="pulse p1"></div>
+              <div class="pulse p2"></div>
+              <div class="pulse p3"></div>
+
+              <button class="click-core" id="clickBtn" type="button" aria-label="Make friends">
+                <div>
+                  <strong>invite Button</strong>
+                  <span>Generate friends</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="stage-bottom">
+            <div class="metric">
+              <span class="label">Friends</span>
+              <span class="value" id="clickCount">0</span>
+            </div>
+            <div class="metric">
+              <span class="label">Best Burst</span>
+              <span class="value" id="bestBurst">0</span>
+            </div>
+            <div class="metric">
+              <span class="label">Lifetime</span>
+              <span class="value" id="lifetimeEnergy">0</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="sections">
+      <div class="container game-grid">
+
+        <div class="panel reveal" aria-labelledby="shopTitle">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Upgrades</div>
+              <h2 id="shopTitle">Friend shop</h2>
+              <p>Recruit friends who boost your clicks or bring in friends automatically.</p>
+            </div>
+          </div>
+          <div class="shop-list" id="shopList"></div>
+        </div>
+
+        <div class="side-stack">
+          <aside class="panel reveal" aria-labelledby="logTitle">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">Activity</div>
+                <h2 id="logTitle">Run log</h2>
+                <p>Recent milestones and purchases during this session.</p>
+              </div>
+            </div>
+            <ul class="log-list" id="logList" aria-live="polite"></ul>
+          </aside>
+
+          <aside class="panel reveal" aria-labelledby="tipsTitle">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">How to play</div>
+                <h2 id="tipsTitle">Quick tips</h2>
+              </div>
+            </div>
+            <div class="tips">
+              <div class="tip">Start by clicking rapidly to afford your first passive generator.</div>
+              <div class="tip">Invite Power upgrades multiply your manual progress and speed up the early game.</div>
+              <div class="tip">Your progress is saved automatically in local storage on this browser.</div>
+            </div>
+          </aside>
+
+          <aside class="panel reveal" aria-labelledby="achievementsTitle">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow">Milestones</div>
+                <h2 id="achievementsTitle">Achievements</h2>
+                <p>Unlock badges as your click count and friend count grow.</p>
+              </div>
+            </div>
+            <div class="achievement-groups" id="achievementGroups">
+              <details class="achievement-group" data-category="clicks">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">☞</span>
+                    Total Clicks
+                    <span class="achievement-group-count" data-count="clicks">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-clicks"></div>
+              </details>
+              
+
+              <details class="achievement-group" data-category="friends">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">☞</span>
+                    Total Friends
+                    <span class="achievement-group-count" data-count="friends">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-friends"></div>
+              </details>
+
+              <details class="achievement-group" data-category="bursts">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">⚡</span>
+                    Click bursts
+                    <span class="achievement-group-count" data-count="bursts">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-bursts"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Romel">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">❀</span>
+                    Romel owned
+                    <span class="achievement-group-count" data-count="Romel">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Romel"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Maria">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">❁</span>
+                    Maria owned
+                    <span class="achievement-group-count" data-count="Maria">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Maria"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Mattew">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">✽</span>
+                    Mattew owned
+                    <span class="achievement-group-count" data-count="Mattew">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Mattew"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Paola">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">✾</span>
+                    Paola owned
+                    <span class="achievement-group-count" data-count="Paola ">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Paola"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Cris">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">❃</span>
+                    Cris owned
+                    <span class="achievement-group-count" data-count="Cris">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Cris"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Naydelin">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">❊</span>
+                    Naydelin owned
+                    <span class="achievement-group-count" data-count="Naydelin">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Naydelin"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Bryan">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">✤</span>
+                    Bryan owned
+                    <span class="achievement-group-count" data-count="Bryan">0/0</span>
+                  </span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Bryan"></div>
+              </details>
+
+              <details class="achievement-group" data-category="isabella">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">✿</span>
+                    Isabella owned
+                    <span class="achievement-group-count" data-count="Isabella">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Isabella"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Eduardo">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">✵</span>
+                    Eduardo owned
+                    <span class="achievement-group-count" data-count="Eduardo">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Eduardo"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Jade">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">❂</span>
+                    Jade owned
+                    <span class="achievement-group-count" data-count="Jade">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Jade"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Jordan">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">✵</span>
+                    Jordan owned
+                    <span class="achievement-group-count" data-count="Jordan">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Jordan"></div>
+              </details>
+
+              <details class="achievement-group" data-category="Sofia">
+                <summary>
+                  <span class="achievement-group-title">
+                    <span class="achievement-group-icon" aria-hidden="true">♡</span>
+                    Sofia owned
+                    <span class="achievement-group-count" data-count="Sofia">0/0</span>
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Sofia"></div>
+              </details>
+
+            </div>
+          </aside>
+        </div>
+
+                  </span>
+                  <svg class="achievement-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </summary>
+                <div class="achievements" id="achievements-Maria"></div>
+              </details>
+
+            </div>
+          </aside>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-box">
+      <span>Friend Tap — Made By Romel Chavez</span>
+      <span>Built with HTML, CSS, and JavaScript </span>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "friendTapSave_v1";
+
+    const upgrades = [
+      {
+        id: "Romel",
+        name: "Romel",
+        description: "He talks to people in person and invites them - Increase manual invite power by +1.",
+        baseCost: 15,
+        type: "click",
+        value: 1,
+        icon: "❀",
+        owned: 0
+      },
+      {
+        id: "Maria",
+        name: "Maria",
+        description: "She uses her Social media to invite friends for you - Automatically generates +1 friend per second.",
+        baseCost: 30,
+        type: "auto",
+        value: 1,
+        icon: "❁",
+        owned: 0
+      },
+      {
+        id: "Mathew",
+        name: "Mathew",
+        description: "He uses his twitch influence to invite friends for you - Increase manual invite power by +5.",
+        baseCost: 120,
+        type: "click",
+        value: 5,
+        icon: "✽",
+        owned: 0
+      },
+      {
+        id: "Paola",
+        name: "Paola",
+        description: "Shes great at making friends - Automatically generates +8 friends per second.",
+        baseCost: 260,
+        type: "auto",
+        value: 8,
+        icon: "✾",
+        owned: 0
+      },
+      {
+        id: "Cris",
+        name: "Cris",
+        description: "He is very good at games and people notice him - Increase manual invite power by +20.",
+        baseCost: 900,
+        type: "click",
+        value: 20,
+        icon: "❃",
+        owned: 0
+      },
+      {
+        id: "Naydelin",
+        name: "Naydelin",
+        description: "She is very social and makes friends easily - Automatically generates +35 friends per second.",
+        baseCost: 1800,
+        type: "auto",
+        value: 35,
+        icon: "❊",
+        owned: 0
+      },
+      {
+        id: "Bryan",
+        name: "Bryan",
+        description: "He is very social and makes friends easily - Increase manual invite power by +50.",
+        baseCost: 2400,
+        type: "click",
+        value: 50,
+        icon: "✤",
+        owned: 0
+      },
+      {
+        id: "Isabella",
+        name: "Isabella",
+        description: "She is very social and makes friends easily - Automatically generates +100 friends per second.",
+        baseCost: 3900,
+        type: "auto",
+        value: 100,
+        icon: "✿",
+        owned: 0
+      },
+      {
+        id: "Eduardo",
+        name: "Eduardo",
+        description: "He is very social and makes friends easily - Increase manual invite power by +200.",
+        baseCost: 5000,
+        type: "click",
+        value: 200,
+        icon: "✵",
+        owned: 0
+      },
+      {
+        id: "Jade",
+        name: "Jade",
+        description: "She is very social and makes friends easily - Automatically generates +400 friends per second.",
+        baseCost: 6400,
+        type: "auto",
+        value: 400,
+        icon: "❂",
+        owned: 0
+      },
+      {
+        id: "Jordan",
+        name: "Jordan",
+        description: "She is very social and makes friends easily - Increase manual invite power by +800.",
+        baseCost: 8200,
+        type: "click",
+        value: 800,
+        icon: "✵",
+        owned: 0
+      },
+      {
+        id: "Sofia",
+        name: "Sofia",
+        description: "She is very social and makes friends easily - Automatically generates +1000 friends per second.",
+        baseCost: 10000,
+        type: "auto",
+        value: 1000,
+        icon: "♡",
+        owned: 0
+      }
+    ];
+
+    const state = {
+      energy: 0,
+      clickPower: 1,
+      energyPerSecond: 0,
+      totalClicks: 0,
+      lifetimeEnergy: 0,
+      totalOwned: 0,
+      bestBurst: 0,
+      burstCount: 0,
+      burstWindowStart: Date.now()
+    };
+
+    const els = {
+      energyCount: document.getElementById("energyCount"),
+      epsText: document.getElementById("epsText"),
+      clickCount: document.getElementById("clickCount"),
+      bestBurst: document.getElementById("bestBurst"),
+      lifetimeEnergy: document.getElementById("lifetimeEnergy"),
+      heroClickPower: document.getElementById("heroClickPower"),
+      heroPerSecond: document.getElementById("heroPerSecond"),
+      heroOwned: document.getElementById("heroOwned"),
+      clickBtn: document.getElementById("clickBtn"),
+      arena: document.getElementById("arena"),
+      shopList: document.getElementById("shopList"),
+      logList: document.getElementById("logList"),
+      resetBtn: document.getElementById("resetBtn"),
+      achievementsFriends: document.getElementById("achievements-friends"),
+      achievementsClicks: document.getElementById("achievements-clicks"),
+      achievementsBursts: document.getElementById("achievements-bursts"),
+      achievementsRomel: document.getElementById("achievements-Romel"),
+      achievementMaria: document.getElementById("achievements-Maria"),
+      achievementMattew: document.getElementById("achievements-Mattew"),
+      achievementPaola: document.getElementById("achievements-Paola"),
+      achievementCris: document.getElementById("achievements-Cris"),
+      achievementNaydelin: document.getElementById("achievements-Naydelin"),
+      achievementBryan: document.getElementById("achievements-Bryan"),
+      achievementIsabella: document.getElementById("achievements-Isabella"),
+      achievementEduardo: document.getElementById("achievements-Eduardo"),
+      achievementJade: document.getElementById("achievements-Jade"),
+      achievementJordan: document.getElementById("achievements-Jordan"),
+      achievementSofia: document.getElementById("achievements-Sofia"),
+      
+    };
+
+    const achievements = [
+
+      
+      { id: "first-friend", icon: "❀", name: "First Contact", desc: "Make 1 friend.", category: "friends", check: s => s.lifetimeEnergy >= 1 },
+      { id: "century-friend", icon: "❁", name: "Social Butterfly", desc: "Reach 100 friends.", category: "friends", check: s => s.lifetimeEnergy >= 100 },
+      { id: "thousand-friend", icon: "✽", name: "Networker", desc: "Reach 1,000 friends.", category: "friends", check: s => s.lifetimeEnergy >= 1000 },
+      { id: "hundredk-friend", icon: "✿", name: "Influencer", desc: "Reach 100,000 friends.", category: "friends", check: s => s.lifetimeEnergy >= 100000 },
+      { id: "million-friend", icon: "❂", name: "Celebrity", desc: "Reach 1,000,000 friends.", category: "friends", check: s => s.lifetimeEnergy >= 1000000 },
+      { id: "ten-million-friend", icon: "♡", name: "Superstar", desc: "Reach 10,000,000 friends.", category: "friends", check: s => s.lifetimeEnergy >= 10000000 },
+      { id: "hundred-million-friend", icon: "✵", name: "Legendary", desc: "Reach 100,000,000 friends.", category: "friends", check: s => s.lifetimeEnergy >= 100000000 },
+      { id: "billion-friend", icon: "✵", name: "Mythical", desc: "Reach 1,000,000,000 friends.", category: "friends", check: s => s.lifetimeEnergy >= 1000000000 },
+
+      { id: "first-click", icon: "☞", name: "First Tap", desc: "Click once.", category: "clicks", check: s => s.totalClicks >= 1 },
+      { id: "ten-click", icon: "☞", name: "Getting Started", desc: "Click 10 times.", category: "clicks", check: s => s.totalClicks >= 10 },
+      { id: "fifty-click", icon: "☞", name: "Clicking Away", desc: "Click 50 times.", category: "clicks", check: s => s.totalClicks >= 50 },
+      { id: "hundred-click", icon: "✤", name: "Warmed Up", desc: "Click 100 times.", category: "clicks", check: s => s.totalClicks >= 100 },
+      { id: "five-hundred-click", icon: "✤", name: "Clicking Pro", desc: "Click 500 times.", category: "clicks", check: s => s.totalClicks >= 500 },
+      { id: "thousand-click", icon: "❃", name: "Clicker Master", desc: "Click 1,000 times.", category: "clicks", check: s => s.totalClicks >= 1000 },
+      { id: "five-thousand-click", icon: "❃", name: "Clicking Legend", desc: "Click 5,000 times.", category: "clicks", check: s => s.totalClicks >= 5000 },
+      { id: "ten-thousand-click", icon: "✾", name: "Clicking God", desc: "Click 10,000 times.", category: "clicks", check: s => s.totalClicks >= 10000 },
+      { id: "fifty-thousand-click", icon: "✾", name: "Clicking Deity", desc: "Click 50,000 times.", category: "clicks", check: s => s.totalClicks >= 50000 },
+      { id: "hundred-thousand-click", icon: "❁", name: "Clicking Immortal", desc: "Click 100,000 times.", category: "clicks", check: s => s.totalClicks >= 100000 },
+      { id: "million-click", icon: "❁", name: "GET OF THE GAME", desc: "Click 1,000,000 times.", category: "clicks", check: s => s.totalClicks >= 1000000 },
+
+      { id: "burst-10", icon: "⚡", name: "Quick Fingers", desc: "Hit a 10-click burst.", category: "bursts", check: s => s.bestBurst >= 10 },
+      { id: "burst-50", icon: "⚡", name: "Rapid Tapper", desc: "Hit a 50-click burst.", category: "bursts", check: s => s.bestBurst >= 50 },
+      { id: "burst-100", icon: "⚡", name: "Frenzied Clicker", desc: "Hit a 100-click burst.", category: "bursts", check: s => s.bestBurst >= 100 },
+      { id: "burst-500", icon: "⚡", name: "Clicking Maniac", desc: "Hit a 500-click burst.", category: "bursts", check: s => s.bestBurst >= 500 },
+      { id: "burst-1000", icon: "⚡", name: "Clicking Beast", desc: "Hit a 1,000-click burst.", category: "bursts", check: s => s.bestBurst >= 1000 },
+      { id: "burst-5000", icon: "⚡", name: "Clicking Monster", desc: "Hit a 5,000-click burst.", category: "bursts", check: s => s.bestBurst >= 5000 },
+      { id: "burst-10000", icon: "⚡", name: "Clicking Godlike", desc: "Hit a 10,000-click burst.", category: "bursts", check: s => s.bestBurst >= 10000 },
+      { id: "burst-50000", icon: "⚡", name: "Clicking Deitylike", desc: "Hit a 50,000-click burst.", category: "bursts", check: s => s.bestBurst >= 50000 },
+      { id: "burst-100000", icon: "⚡", name: "Clicking Immortallike", desc: "Hit a 100,000-click burst.", category: "bursts", check: s => s.bestBurst >= 100000 },
+
+      { id: "romel-1", icon: "R", name: "Recruited Romel", desc: "Own 1 Romel.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 1 },
+      { id: "romel-5", icon: "R", name: "Recruited 5 Romels", desc: "Own 5 Romels.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 5 },
+      { id: "romel-10", icon: "R", name: "Recruited 10 Romels", desc: "Own 10 Romels.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 10 },
+      { id: "romel-25", icon: "R", name: "Recruited 25 Romels", desc: "Own 25 Romels.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 25 },
+      { id: "romel-50", icon: "R", name: "Recruited 50 Romels", desc: "Own 50 Romels.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 50 },
+      { id: "romel-100", icon: "R", name: "Recruited 100 Romels", desc: "Own 100 Romels.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 100 },
+      { id: "romel-500", icon: "R", name: "Recruited 500 Romels", desc: "Own 500 Romels.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 500 },
+      { id: "romel-1000", icon: "R", name: "Recruited 1,000 Romels", desc: "Own 1,000 Romels.", category: "Romel", check: s => (upgrades.find(u => u.id === "Romel")?.owned || 0) >= 1000 },
+
+      { id: "maria-1", icon: "M", name: "Recruited Maria", desc: "Own 1 Maria.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 1 },
+      { id: "maria-5", icon: "M", name: "Recruited 5 Marias", desc: "Own 5 Marias.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 5 },
+      { id: "maria-10", icon: "M", name: "Recruited 10 Marias", desc: "Own 10 Marias.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 10 },
+      { id: "maria-25", icon: "M", name: "Recruited 25 Marias", desc: "Own 25 Marias.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 25 },
+      { id: "maria-50", icon: "M", name: "Recruited 50 Marias", desc: "Own 50 Marias.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 50 },
+      { id: "maria-100", icon: "M", name: "Recruited 100 Marias", desc: "Own 100 Marias.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 100 },
+      { id: "maria-500", icon: "M", name: "Recruited 500 Marias", desc: "Own 500 Marias.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 500 },
+      { id: "maria-1000", icon: "M", name: "Recruited 1,000 Marias", desc: "Own 1,000 Marias.", category: "Maria", check: s => (upgrades.find(u => u.id === "Maria")?.owned || 0) >= 1000 },
+
+      { id: "mattew-1", icon: "MM", name: "Recruited Mattew", desc: "Own 1 Mattew.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 1 },
+      { id: "mattew-5", icon: "MM", name: "Recruited 5 Mattews", desc: "Own 5 Mattews.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 5 },
+      { id: "mattew-10", icon: "MM", name: "Recruited 10 Mattews", desc: "Own 10 Mattews.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 10 },
+      { id: "mattew-25", icon: "MM", name: "Recruited 25 Mattews", desc: "Own 25 Mattews.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 25 },
+      { id: "mattew-50", icon: "MM", name: "Recruited 50 Mattews", desc: "Own 50 Mattews.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 50 },
+      { id: "mattew-100", icon: "MM", name: "Recruited 100 Mattews", desc: "Own 100 Mattews.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 100 },
+      { id: "mattew-500", icon: "MM", name: "Recruited 500 Mattews", desc: "Own 500 Mattews.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 500 },
+      { id: "mattew-1000", icon: "MM", name: "Recruited 1,000 Mattews", desc: "Own 1,000 Mattews.", category: "Mattew", check: s => (upgrades.find(u => u.id === "Mattew")?.owned || 0) >= 1000},
+
+      { id: "paola-1", icon: "P", name: "Recruited Paola", desc: "Own 1 Paola.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 1 },
+      { id: "paola-5", icon: "P", name: "Recruited 5 Paolas", desc: "Own 5 Paolas.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 5 },
+      { id: "paola-10", icon: "P", name: "Recruited 10 Paolas", desc: "Own 10 Paolas.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 10 },
+      { id: "paola-25", icon: "P", name: "Recruited 25 Paolas", desc: "Own 25 Paolas.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 25 },
+      { id: "paola-50", icon: "P", name: "Recruited 50 Paolas", desc: "Own 50 Paolas.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 50 },
+      { id: "paola-100", icon: "P", name: "Recruited 100 Paolas", desc: "Own 100 Paolas.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 100 },
+      { id: "paola-500", icon: "P", name: "Recruited 500 Paolas", desc: "Own 500 Paolas.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 500 },
+      { id: "paola-1000", icon: "P", name: "Recruited 1,000 Paolas", desc: "Own 1,000 Paolas.", category: "Paola", check: s => (upgrades.find(u => u.id === "Paola")?.owned || 0) >= 1000 },
+
+      { id: "cris-1", icon: "C", name: "Recruited Cris", desc: "Own 1 Cris.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 1 },
+      { id: "cris-5", icon: "C", name: "Recruited 5 Crises", desc: "Own 5 Crises.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 5 },
+      { id: "cris-10", icon: "C", name: "Recruited 10 Crises", desc: "Own 10 Crises.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 10 },
+      { id: "cris-25", icon: "C", name: "Recruited 25 Crises", desc: "Own 25 Crises.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 25 },
+      { id: "cris-50", icon: "C", name: "Recruited 50 Crises", desc: "Own 50 Crises.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 50 },
+      { id: "cris-100", icon: "C", name: "Recruited 100 Crises", desc: "Own 100 Crises.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 100 },
+      { id: "cris-500", icon: "C", name: "Recruited 500 Crises", desc: "Own 500 Crises.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 500 },
+      { id: "cris-1000", icon: "C", name: "Recruited 1,000 Crises", desc: "Own 1,000 Crises.", category: "Cris", check: s => (upgrades.find(u => u.id === "Cris")?.owned || 0) >= 1000 },
+
+      { id: "naydelin-1", icon: "N", name: "Recruited Naydelin", desc: "Own 1 Naydelin.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 1 },
+      { id: "naydelin-5", icon: "N", name: "Recruited 5 Naydelins", desc: "Own 5 Naydelins.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 5 },
+      { id: "naydelin-10", icon: "N", name: "Recruited 10 Naydelins", desc: "Own 10 Naydelins.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 10 },
+      { id: "naydelin-25", icon: "N", name: "Recruited 25 Naydelins", desc: "Own 25 Naydelins.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 25 },
+      { id: "naydelin-50", icon: "N", name: "Recruited 50 Naydelins", desc: "Own 50 Naydelins.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 50 },
+      { id: "naydelin-100", icon: "N", name: "Recruited 100 Naydelins", desc: "Own 100 Naydelins.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 100 },
+      { id: "naydelin-500", icon: "N", name: "Recruited 500 Naydelins", desc: "Own 500 Naydelins.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 500 },
+      { id: "naydelin-1000", icon: "N", name: "Recruited 1,000 Naydelins", desc: "Own 1,000 Naydelins.", category: "Naydelin", check: s => (upgrades.find(u => u.id === "Naydelin")?.owned || 0) >= 1000 },
+
+      { id: "bryan-1", icon: "B", name: "Recruited Bryan", desc: "Own 1 Bryan.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 1 },
+      { id: "bryan-5", icon: "B", name: "Recruited 5 Bryans", desc: "Own 5 Bryans.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 5 },
+      { id: "bryan-10", icon: "B", name: "Recruited 10 Bryans", desc: "Own 10 Bryans.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 10 },
+      { id: "bryan-25", icon: "B", name: "Recruited 25 Bryans", desc: "Own 25 Bryans.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 25 },
+      { id: "bryan-50", icon: "B", name: "Recruited 50 Bryans", desc: "Own 50 Bryans.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 50 },
+      { id: "bryan-100", icon: "B", name: "Recruited 100 Bryans", desc: "Own 100 Bryans.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 100 },
+      { id: "bryan-500", icon: "B", name: "Recruited 500 Bryans", desc: "Own 500 Bryans.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 500 },
+      { id: "bryan-1000", icon: "B", name: "Recruited 1,000 Bryans", desc: "Own 1,000 Bryans.", category: "Bryan", check: s => (upgrades.find(u => u.id === "Bryan")?.owned || 0) >= 1000 },
+
+      { id: "Isabella-1", icon: "I", name: "Recruited Isabella", desc: "Own 1 Isabella.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 1 },
+      { id: "Isabella-5", icon: "I", name: "Recruited 5 Isabellas", desc: "Own 5 Isabellas.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 5 },
+      { id: "Isabella-10", icon: "I", name: "Recruited 10 Isabellas", desc: "Own 10 Isabellas.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 10 },
+      { id: "Isabella-25", icon: "I", name: "Recruited 25 Isabellas", desc: "Own 25 Isabellas.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 25 },
+      { id: "Isabella-50", icon: "I", name: "Recruited 50 Isabellas", desc: "Own 50 Isabellas.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 50 },
+      { id: "Isabella-100", icon: "I", name: "Recruited 100 Isabellas", desc: "Own 100 Isabellas.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 100 },
+      { id: "Isabella-500", icon: "I", name: "Recruited 500 Isabellas", desc: "Own 500 Isabellas.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 500 },
+      { id: "Isabella-1000", icon: "I", name: "Recruited 1,000 Isabellas", desc: "Own 1,000 Isabellas.", category: "Isabella", check: s => (upgrades.find(u => u.id === "Isabella")?.owned || 0) >= 1000 },
+
+      { id: "Eduardo-1", icon: "E", name: "Recruited Eduardo", desc: "Own 1 Eduardo.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 1 },
+      { id: "Eduardo-5", icon: "E", name: "Recruited 5 Eduardos", desc: "Own 5 Eduardos.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 5 },
+      { id: "Eduardo-10", icon: "E", name: "Recruited 10 Eduardos", desc: "Own 10 Eduardos.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 10 },
+      { id: "Eduardo-25", icon: "E", name: "Recruited 25 Eduardos", desc: "Own 25 Eduardos.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 25 },
+      { id: "Eduardo-50", icon: "E", name: "Recruited 50 Eduardos", desc: "Own 50 Eduardos.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 50 },
+      { id: "Eduardo-100", icon: "E", name: "Recruited 100 Eduardos", desc: "Own 100 Eduardos.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 100 },
+      { id: "Eduardo-500", icon: "E", name: "Recruited 500 Eduardos", desc: "Own 500 Eduardos.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 500 },
+      { id: "Eduardo-1000", icon: "E", name: "Recruited 1,000 Eduardos", desc: "Own 1,000 Eduardos.", category: "Eduardo", check: s => (upgrades.find(u => u.id === "Eduardo")?.owned || 0) >= 1000 },
+
+      { id: "Jade-1", icon: "J", name: "Recruited Jade", desc: "Own 1 Jade.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 1 },
+      { id: "Jade-5", icon: "J", name: "Recruited 5 Jades", desc: "Own 5 Jades.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 5 },
+      { id: "Jade-10", icon: "J", name: "Recruited 10 Jades", desc: "Own 10 Jades.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 10 },
+      { id: "Jade-25", icon: "J", name: "Recruited 25 Jades", desc: "Own 25 Jades.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 25 },
+      { id: "Jade-50", icon: "J", name: "Recruited 50 Jades", desc: "Own 50 Jades.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 50 },
+      { id: "Jade-100", icon: "J", name: "Recruited 100 Jades", desc: "Own 100 Jades.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 100 },
+      { id: "Jade-500", icon: "J", name: "Recruited 500 Jades", desc: "Own 500 Jades.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 500 },
+      { id: "Jade-1000", icon: "J", name: "Recruited 1,000 Jades", desc: "Own 1,000 Jades.", category: "Jade", check: s => (upgrades.find(u => u.id === "Jade")?.owned || 0) >= 1000 },
+
+      { id: "Jordan-1", icon: "J", name: "Recruited Jordan", desc: "Own 1 Jordan.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 1 },
+      { id: "Jordan-5", icon: "J", name: "Recruited 5 Jordans", desc: "Own 5 Jordans.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 5 },
+      { id: "Jordan-10", icon: "J", name: "Recruited 10 Jordans", desc: "Own 10 Jordans.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 10 },
+      { id: "Jordan-25", icon: "J", name: "Recruited 25 Jordans", desc: "Own 25 Jordans.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 25 },
+      { id: "Jordan-50", icon: "J", name: "Recruited 50 Jordans", desc: "Own 50 Jordans.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 50 },
+      { id: "Jordan-100", icon: "J", name: "Recruited 100 Jordans", desc: "Own 100 Jordans.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 100 },
+      { id: "Jordan-500", icon: "J", name: "Recruited 500 Jordans", desc: "Own 500 Jordans.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 500 },
+      { id: "Jordan-1000", icon: "J", name: "Recruited 1,000 Jordans", desc: "Own 1,000 Jordans.", category: "Jordan", check: s => (upgrades.find(u => u.id === "Jordan")?.owned || 0) >= 1000 },
+
+      { id: "Sofia-1", icon: "♡", name: "Recruited Sofia", desc: "Own 1 Sofia.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 1 },
+      { id: "Sofia-5", icon: "♡", name: "Recruited 5 Sofias", desc: "Own 5 Sofias.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 5 },
+      { id: "Sofia-10", icon: "♡", name: "Recruited 10 Sofias", desc: "Own 10 Sofias.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 10 },
+      { id: "Sofia-25", icon: "♡", name: "Recruited 25 Sofias", desc: "Own 25 Sofias.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 25 },
+      { id: "Sofia-50", icon: "♡", name: "Recruited 50 Sofias", desc: "Own 50 Sofias.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 50 },
+      { id: "Sofia-100", icon: "♡", name: "Recruited 100 Sofias", desc: "Own 100 Sofias.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 100 },
+      { id: "Sofia-500", icon: "♡", name: "Recruited 500 Sofias", desc: "Own 500 Sofias.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 500 },
+      { id: "Sofia-1000", icon: "♡", name: "Recruited 1,000 Sofias", desc: "Own 1,000 Sofias.", category: "Sofia", check: s => (upgrades.find(u => u.id === "Sofia")?.owned || 0) >= 1000 }
+
+    ];
+
+    const achievementGroupEls = {
+      friends: els.achievementsFriends,
+      clicks: els.achievementsClicks,
+      bursts: els.achievementsBursts,
+      Romel: els.achievementsRomel,
+      Maria: els.achievementMaria,
+      Mattew: els.achievementMattew,
+      Paola: els.achievementPaola,
+      Cris: els.achievementCris,
+      Naydelin: els.achievementNaydelin,
+      Bryan: els.achievementBryan,
+      Isabella: els.achievementIsabella,
+      Eduardo: els.achievementEduardo,
+      Jade: els.achievementJade,
+      Jordan: els.achievementJordan,
+      Sofia: els.achievementSofia
+      
+
+    };
+
+    function formatNum(num){
+      if (num < 1000) return Math.floor(num).toString();
+      if (num < 1000000) return (num / 1000).toFixed(num >= 10000 ? 0 : 1) + "k";
+      if (num < 1000000000) return (num / 1000000).toFixed(num >= 10000000 ? 0 : 1) + "m";
+      return (num / 1000000000).toFixed(1) + "b";
+    }
+
+    function getCost(upgrade){
+      return Math.floor(upgrade.baseCost * Math.pow(1.15, upgrade.owned));
+    }
+
+    function recalcStats(){
+      let click = 1;
+      let eps = 0;
+      let owned = 0;
+
+      upgrades.forEach(upg => {
+        owned += upg.owned;
+        if (upg.type === "click") click += upg.owned * upg.value;
+        if (upg.type === "auto") eps += upg.owned * upg.value;
+      });
+
+      state.clickPower = click;
+      state.energyPerSecond = eps;
+      state.totalOwned = owned;
+    }
+
+    function render(){
+      recalcStats();
+
+      els.energyCount.textContent = formatNum(state.energy);
+      els.epsText.textContent = `+${formatNum(state.energyPerSecond)} / sec`;
+      els.clickCount.textContent = formatNum(state.totalClicks);
+      els.bestBurst.textContent = formatNum(state.bestBurst);
+      els.lifetimeEnergy.textContent = formatNum(state.lifetimeEnergy);
+      els.heroClickPower.textContent = formatNum(state.clickPower);
+      els.heroPerSecond.textContent = formatNum(state.energyPerSecond);
+      els.heroOwned.textContent = formatNum(state.totalOwned);
+
+
+      Object.keys(achievementGroupEls).forEach(cat => {
+        achievementGroupEls[cat].innerHTML = "";
+      });
+
+      const unlockedCounts = { friends: 0, clicks: 0, bursts: 0, Romel: 0, TotalAchievements: 0 };
+      const totalCounts = { friends: 0, clicks: 0, bursts: 0, Romel: 0, TotalAchievements: 0 };
+
+      achievements.forEach(a => {
+        const unlocked = a.check(state);
+        totalCounts[a.category] += 1;
+        if (unlocked) unlockedCounts[a.category] += 1;
+
+        const item = document.createElement("div");
+        item.className = "achievement" + (unlocked ? " unlocked" : "");
+        item.innerHTML = `
+          <div class="achievement-icon" aria-hidden="true">${unlocked ? a.icon : "🔒"}</div>
+          <div class="achievement-name">${a.name}</div>
+          <div class="achievement-desc">${a.desc}</div>
+        `;
+        achievementGroupEls[a.category].appendChild(item);
+      });
+
+      document.querySelectorAll("[data-count]").forEach(el => {
+        const cat = el.dataset.count;
+        el.textContent = `${unlockedCounts[cat]}/${totalCounts[cat]}`;
+      });
+
+      els.shopList.innerHTML = "";
+      upgrades.forEach(upg => {
+        const cost = getCost(upg);
+        const item = document.createElement("article");
+        item.className = "shop-item";
+        item.innerHTML = `
+          <div class="icon-badge" aria-hidden="true">${upg.icon}</div>
+          <div>
+            <h3>${upg.name}</h3>
+            <p>${upg.description}</p>
+          </div>
+          <div class="shop-meta">
+            <div class="price">${formatNum(cost)} energy</div>
+            <div class="owned">Owned: ${upg.owned}</div>
+            <button class="buy-btn" type="button" ${state.energy < cost ? "disabled" : ""} data-id="${upg.id}">
+              Buy
+            </button>
+          </div>
+        `;
+        els.shopList.appendChild(item);
+      });
+
+      saveGame();
+    }
+
+    function addLog(text){
+      const item = document.createElement("li");
+      item.textContent = text;
+      els.logList.prepend(item);
+
+      while (els.logList.children.length > 8){
+        els.logList.removeChild(els.logList.lastChild);
+      }
+
+
+    }
+
+    function createFloatText(value, x, y){
+      const el = document.createElement("span");
+      el.className = "float-text";
+      el.textContent = `+${value}`;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      els.arena.appendChild(el);
+      setTimeout(() => el.remove(), 850);
+    }
+
+    function clickCore(event){
+      state.energy += state.clickPower;
+      state.totalClicks += 1;
+      state.lifetimeEnergy += 1;
+
+
+
+      const now = Date.now();
+      if (now - state.burstWindowStart > 1000){
+        state.burstCount = 0;
+        state.burstWindowStart = now;
+      }
+      state.burstCount += 1;
+      state.bestBurst = Math.max(state.bestBurst, state.burstCount);
+
+      const rect = els.arena.getBoundingClientRect();
+      const x = event.clientX ? event.clientX - rect.left : rect.width / 2;
+      const y = event.clientY ? event.clientY - rect.top : rect.height / 2;
+      createFloatText(state.clickPower, x, y);
+
+      if (state.lifetimeEnergy === 1) addLog("1 friends made! You are a finally seen.");
+      if (state.lifetimeEnergy === 100) addLog("100 friends made! You are a social butterfly.");
+      if (state.lifetimeEnergy === 1000) addLog("1000 friends made! the world is your oyster.");
+      if (state.lifetimeEnergy === 10000) addLog("10000 friends made! its getting out of hand.");
+      if (state.lifetimeEnergy === 100000) addLog("100000 friends made! be careful, you are becoming a social influencer.");
+      if (state.lifetimeEnergy === 1000000) addLog("1000000 friends made! This is getting ridiculous, and unrealistic.");
+      if (state.lifetimeEnergy === 10000000) addLog("STOP IT!!! STOP PLATYING THE GAME!!");
+
+      if (state.totalClicks === 1) addLog("1 click — First tap Good job!");
+      if (state.totalClicks === 25) addLog("25 clicks — momentum achieved.");
+      if (state.totalClicks === 100) addLog("100 clicks — your fingers are now infrastructure.");
+      if (state.totalClicks === 500) addLog("500 clicks — Wow! thats a lot of clicks.");
+      if (state.totalClicks === 1000) addLog("1000 clicks — You are a clicker master.");
+      if (state.totalClicks === 5000) addLog("5000 clicks — everyone is noticing your clicking skills.");
+      if (state.totalClicks === 10000) addLog("10000 clicks — quickly becoming a legend in the clicker world.");
+      if (state.totalClicks === 50000) addLog("50000 clicks — someone call the clicker police, this is getting out of hand.");
+      if (state.totalClicks === 100000) addLog("100000 clicks — Road to glory.");
+      if (state.totalClicks === 500000) addLog("500000 clicks —  Grand Master of the Click.");
+      if (state.totalClicks === 1000000) addLog("1000000 clicks — STOP PLAYING THE GAME!!");
+      if (state.totalClicks === 10000000) addLog("10000000 clicks — YOU OVER DID IT.");
+
+      render();
+    }
+
+
+    function buyUpgrade(id){
+      const upg = upgrades.find(u => u.id === id);
+      if (!upg) return;
+      const cost = getCost(upg);
+      if (state.energy < cost) return;
+
+      state.energy -= cost;
+      upg.owned += 1;
+      recalcStats();
+      addLog(`Purchased ${upg.name}.`);
+      render();
+
+    }
+
+    function passiveTick(){
+      if (state.energyPerSecond > 0){
+        state.energy += state.energyPerSecond / 10;
+        state.lifetimeEnergy += state.energyPerSecond / 10;
+        render();
+      }
+    }
+
+    function saveGame(){
+      const payload = {
+        state,
+        upgrades: upgrades.map(u => ({ id: u.id, owned: u.owned }))
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadGame(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try{
+        const data = JSON.parse(raw);
+        if (data.state){
+          Object.assign(state, data.state);
+        }
+        if (Array.isArray(data.upgrades)){
+          data.upgrades.forEach(saved => {
+            const upg = upgrades.find(u => u.id === saved.id);
+            if (upg) upg.owned = saved.owned || 0;
+          });
+        }
+      }catch(e){
+        console.warn("Save data could not be loaded.");
+      }
+    }
+
+    function resetGame(){
+      localStorage.removeItem(STORAGE_KEY);
+      state.energy = 0;
+      state.clickPower = 1;
+      state.energyPerSecond = 0;
+      state.totalClicks = 0;
+      state.lifetimeEnergy = 0;
+      state.totalOwned = 0;
+      state.bestBurst = 0;
+      state.burstCount = 0;
+      state.burstWindowStart = Date.now();
+      upgrades.forEach(u => u.owned = 0);
+      addLog("Run reset. Fresh reactor, fresh ambition.");
+      render();
+    }
+
+    els.clickBtn.addEventListener("click", clickCore);
+
+    els.shopList.addEventListener("click", (e) => {
+      const btn = e.target.closest(".buy-btn");
+      if (!btn) return;
+      buyUpgrade(btn.dataset.id);
+    });
+
+    els.resetBtn.addEventListener("click", () => {
+      if (confirm("Reset all progress for this clicker run?")) {
+        resetGame();
+      }
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add("in-view");
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+    loadGame();
+    if (!localStorage.getItem(STORAGE_KEY)) {
+      addLog("System online. Tap the core to begin.");
+    } else {
+      addLog("Save loaded. Production resumed.");
+    }
+    render();
+
+    setInterval(passiveTick, 100);
+  </script>
+</body>
+</html>
